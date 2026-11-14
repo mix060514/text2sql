@@ -216,23 +216,28 @@ DFlash2（2026-11-09）：`--model-draft Qwen3.8-27B-DFlash2-Q4_K_M.gguf --spec-
   `/mnt/data1/llama-config/` 已刪（2026-11-09）；本文提到的 `.before-*.ini` 都只留在 `/mnt/data1/llama-config-backup-20261109-before-docker.tgz`。之後改設定改 git 版並 commit。
 - **執行方式（2026-11-09 起）：Docker 容器 `llama-router`（`~/infra/ai-stack/docker-compose.yml` 的 `llama-router` 服務），改設定或重啟都不需要 sudo。**
   原本的 systemd 服務 `llama-server-qwen` 已於 2026-11-09 移除（不再保留回退）。
-  - compose：`~/infra/ai-stack/docker-compose.yml`（專案名 `ai-stack`）；映像由 `~/infra/ai-stack/llama-router/Dockerfile` 建置
-    （`nvidia/cuda:12.8.1-runtime-ubuntu24.04`＋`libgomp1`；b10941 需要 GLIBC 2.38，Ubuntu 22.04 映像不能用）。
+  - compose：`~/infra/ai-stack/docker-compose.yml`（專案名 `ai-stack`）。
     同檔另有放在 profile 裡的 open-webui，預設 `docker compose up -d` 只起 router（GPU 只有 16 GB）；ollama／llama-cpp／llama-cpp-vl 已於 2026-11-09 移除。
-  - 執行的仍是掛進去的 `/mnt/data1/llama-b10941/llama-server`，參數與 systemd 相同（router、`--models-max 1`、`-lv 4`、port 18080）。
+  - **映像（2026-11-14 起）：官方 `ghcr.io/ggml-org/llama.cpp:server-cuda-b10951`，llama-server 在映像內（`/app`）。**
+    主機的 `/mnt/data1/llama-b10941`（自編 b10941）與自建 Dockerfile 已刪；升級／回退改 compose 的 tag（說明在 ai-stack/README.md）。
+    11-09 說「官方映像不能用」是誤判：當時只試了把主機的 b10941 放進 22.04 映像跑（GLIBC 不夠），沒試映像自帶的 llama-server。
+    參數照舊（router、`--models-max 1`、`-lv 4`、port 18080）。
     `network_mode: host`：主機用 `127.0.0.1:18080`，web UI 容器用 `host.docker.internal:18080`，都不必改。
   - 在 `~/infra/ai-stack` 下執行：
     - 改 ini 後重啟：`docker compose restart llama-router`
     - 日誌（取代 journalctl）：`docker compose logs -f --tail 200 llama-router`
     - 子程序參數：`docker exec llama-router ps -eo pid,args`
-    - 另開測試 router（不影響正式）：`LLAMA_ROUTER_PORT=18095 docker compose -p llama-router-test up -d llama-router`
-      （GPU 只有 16 GB，正式 router 有載入模型時測試 router 不可載入）
+    - 另開測試 router（不影響正式）：用 ai-stack/README.md 裡的 `docker run --name llama-router-test …`
+      （compose 固定了 container_name，`-p` 另開會撞名；GPU 只有 16 GB，正式 router 有載入模型時測試 router 不可載入）
     - **不要**對 ai-stack 下 `docker compose down`：prd／dev web UI 容器掛在 `ai-stack_default` 網路上。
   - 設定改壞：在 ~/infra 用 git 退回 compose／ini，再 `docker compose restart llama-router`。
   - 切換後驗證：`/slots` 4 路、每路 65,536；顯存 14,561 MiB（systemd 時 14,559）；
     `run_planned_agent.py 'EMEA 的總銷售額是多少？'` 得 31,087,500.60；prd／dev web UI 容器實際對話成功。
   - 2026-11-09 稍後整合進 ai-stack 後重驗：`/health` ok、`/v1/models` 三個 preset、swift15 `/slots` 4 路 65,536、顯存 14,385 MiB、
     prd／dev web UI 容器內 `host.docker.internal:18080/health` ok。原本 `/mnt/data1/llama-config/*llama-router*` 與 `~/infra/llama-router/` 已刪。
+  - 2026-11-14 換官方映像 b10951 後重驗：`/health` ok、三個 preset、swift15 `/slots` 4 路 65,536、顯存 14,367 MiB、
+    子程序參數與先前相同（draft-mtp、n-max 3、parallel 4、kv-unified、cache-ram 2048、swa-checkpoints 4）、
+    EMEA 得 31,087,500.60（72 秒）、prd／dev web UI 容器內 health ok。**速度掃描與考卷尚未在 b10951 重跑。**
   - 備份：`/mnt/data1/llama-config-backup-20261109-before-docker.tgz`。
 - 2026-11-08 備份：`acer-two-profiles.before-text2sql-sleep-20261108.ini`。
 - 使用者決定把 `[swift15-27b-iq3-xxs]` 改成 64k、`sleep-idle-seconds = 600`、`parallel = 4`、`kv-unified = true`；
