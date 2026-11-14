@@ -212,9 +212,9 @@ DFlash2（2026-11-09）：`--model-draft Qwen3.8-27B-DFlash2-Q4_K_M.gguf --spec-
 
 ### router 設定
 
-- 設定：`~/infra/ai-stack/llama-router/config/acer-two-profiles.ini`（2026-11-09 起由 git 管理，容器內掛在 `/config`，唯讀）。
+- 設定：`~/infra/ai-stack/llama-cpp-server/config/acer-two-profiles.ini`（2026-11-09 起由 git 管理，容器內掛在 `/config`，唯讀）。
   `/mnt/data1/llama-config/` 已刪（2026-11-09）；本文提到的 `.before-*.ini` 都只留在 `/mnt/data1/llama-config-backup-20261109-before-docker.tgz`。之後改設定改 git 版並 commit。
-- **執行方式（2026-11-09 起）：Docker 容器 `llama-router`（`~/infra/ai-stack/docker-compose.yml` 的 `llama-router` 服務），改設定或重啟都不需要 sudo。**
+- **執行方式（2026-11-09 起）：Docker 容器 `llama-cpp-server`（`~/infra/ai-stack/docker-compose.yml` 的 `llama-cpp-server` 服務），改設定或重啟都不需要 sudo。**
   原本的 systemd 服務 `llama-server-qwen` 已於 2026-11-09 移除（不再保留回退）。
   - compose：`~/infra/ai-stack/docker-compose.yml`（專案名 `ai-stack`）。
     同檔另有放在 profile 裡的 open-webui，預設 `docker compose up -d` 只起 router（GPU 只有 16 GB）；ollama／llama-cpp／llama-cpp-vl 已於 2026-11-09 移除。
@@ -224,13 +224,13 @@ DFlash2（2026-11-09）：`--model-draft Qwen3.8-27B-DFlash2-Q4_K_M.gguf --spec-
     參數照舊（router、`--models-max 1`、`-lv 4`、port 18080）。
     `network_mode: host`：主機用 `127.0.0.1:18080`，web UI 容器用 `host.docker.internal:18080`，都不必改。
   - 在 `~/infra/ai-stack` 下執行：
-    - 改 ini 後重啟：`docker compose restart llama-router`
-    - 日誌（取代 journalctl）：`docker compose logs -f --tail 200 llama-router`
-    - 子程序參數：`docker exec llama-router ps -eo pid,args`
-    - 另開測試 router（不影響正式）：用 ai-stack/README.md 裡的 `docker run --name llama-router-test …`
+    - 改 ini 後重啟：`docker compose restart llama-cpp-server`
+    - 日誌（取代 journalctl）：`docker compose logs -f --tail 200 llama-cpp-server`
+    - 子程序參數：`docker exec llama-cpp-server ps -eo pid,args`
+    - 另開測試 router（不影響正式）：用 ai-stack/README.md 裡的 `docker run --name llama-cpp-server-test …`
       （compose 固定了 container_name，`-p` 另開會撞名；GPU 只有 16 GB，正式 router 有載入模型時測試 router 不可載入）
     - **不要**對 ai-stack 下 `docker compose down`：prd／dev web UI 容器掛在 `ai-stack_default` 網路上。
-  - 設定改壞：在 ~/infra 用 git 退回 compose／ini，再 `docker compose restart llama-router`。
+  - 設定改壞：在 ~/infra 用 git 退回 compose／ini，再 `docker compose restart llama-cpp-server`。
   - 切換後驗證：`/slots` 4 路、每路 65,536；顯存 14,561 MiB（systemd 時 14,559）；
     `run_planned_agent.py 'EMEA 的總銷售額是多少？'` 得 31,087,500.60；prd／dev web UI 容器實際對話成功。
   - 2026-11-09 稍後整合進 ai-stack 後重驗：`/health` ok、`/v1/models` 三個 preset、swift15 `/slots` 4 路 65,536、顯存 14,385 MiB、
@@ -464,7 +464,7 @@ DFlash2（2026-11-09）：`--model-draft Qwen3.8-27B-DFlash2-Q4_K_M.gguf --spec-
 - 本機模型一次只能處理一個請求：模型相關工作不可平行執行。
 - 端點：`http://127.0.0.1:18080/v1`，模型 `swift15-27b-iq3-xxs`（2026-11-07 前為 `qwen3.8-27b-iq3-xxs`）。
 - 模型部署：Docker 容器（2026-11-09 起，重啟不需 sudo，見「router 設定」），
-  router 設定 `~/infra/ai-stack/llama-router/config/acer-two-profiles.ini`（2026-11-09 前在 `/mnt/data1/llama-config/`；`--models-max 1`，一次只載入一個模型），
+  router 設定 `~/infra/ai-stack/llama-cpp-server/config/acer-two-profiles.ini`（2026-11-09 前在 `/mnt/data1/llama-config/`；`--models-max 1`，一次只載入一個模型），
   改前備份 `acer-two-profiles.before-swift15-20261107.ini`；模型檔在 `/mnt/data1/models/`。
 
 ## 複習資料
