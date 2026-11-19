@@ -11,7 +11,7 @@ services:
       - "8501:8501"
     environment:
       - WATCH_FILES=false
-      # The local llama router runs on the host (0.0.0.0:18080); ai-stack no longer has llama-cpp.
+      # The local llama router runs on the host (0.0.0.0:18080, ~/infra/llm).
       - LLAMA_CPP_API_BASE=http://host.docker.internal:18080/v1
       - LLAMA_CPP_MODEL=openai/swift15-27b-iq3-xxs
     extra_hosts:
@@ -23,10 +23,3 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    networks:
-      - default
-      - ai-stack_default
-
-networks:
-  ai-stack_default:
-    external: true

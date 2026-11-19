@@ -13,7 +13,7 @@ services:
       - /app/.venv
     environment:
       - WATCH_FILES=true
-      # The local llama router runs on the host (0.0.0.0:18080), not in ai-stack.
+      # The local llama router runs on the host (0.0.0.0:18080, ~/infra/llm).
       - LLAMA_CPP_API_BASE=http://host.docker.internal:18080/v1
       - LLAMA_CPP_MODEL=openai/swift15-27b-iq3-xxs
     extra_hosts:
@@ -25,10 +25,3 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    networks:
-      - default
-      - ai-stack_default
-
-networks:
-  ai-stack_default:
-    external: true
